@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Office of the District Health Officer Naushahro Feroze</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { max-width: 600px; width: 100%; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 8px 30px rgba(0,0,0,0.1); text-align: center; }
+        .no-print { margin-bottom: 20px; }
+        h2 { color: #2c3e50; margin-bottom: 10px; font-size: 20px; line-height: 1.4; font-weight: 800; }
+        p { color: #7f8c8d; }
+        
+        input[type="text"] { width: 85%; padding: 15px; border: 2px solid #ddd; border-radius: 30px; font-size: 16px; outline: none; margin-bottom: 15px; text-align: center; }
+        .btn-search { width: 90%; padding: 15px; border: none; border-radius: 30px; background: #1a73e8; color: white; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-search:hover { background: #1557b0; }
+
+        #slipResult { display: none; margin-top: 30px; border: 2px solid #000; padding: 25px; background: #fff; text-align: left; position: relative; }
+        .slip-header { text-align: center; border-bottom: 3px double #000; padding-bottom: 10px; margin-bottom: 20px; }
+        .govt-logo { width: 80px; height: auto; margin-bottom: 10px; }
+        .dept-name { font-size: 18px; font-weight: bold; margin: 0; text-transform: uppercase; }
+        
+        .designation-bar { background: #eee; padding: 8px; text-align: center; font-weight: bold; border: 1px solid #333; margin-bottom: 20px; text-transform: uppercase; font-size: 18px; }
+        
+        .slip-row { display: flex; border-bottom: 1px solid #eee; padding: 10px 0; font-size: 15px; }
+        .label { font-weight: bold; width: 150px; color: #333; }
+        .value { flex: 1; color: #000; font-weight: 500; }
+        
+        .footer-sign { margin-top: 50px; display: flex; justify-content: flex-end; }
+        .sign-box { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 5px; font-weight: bold; font-size: 13px; }
+
+        .btn-print { background: #27ae60; width: 100%; margin-top: 25px; border-radius: 8px; padding: 15px; color: white; border: none; cursor: pointer; font-weight: bold; }
+        
+        #loader { display: none; color: #1a73e8; font-weight: bold; margin-top: 10px; }
+        #errorMsg { color: #d93025; margin-top: 20px; display: none; font-weight: bold; background: #fce8e6; padding: 15px; border-radius: 10px; border: 1px solid #fad2cf; }
+
+        @media print {
+            .no-print, .btn-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; border: none; width: 100%; max-width: 100%; padding: 0; }
+            #slipResult { display: block !important; border: 2px solid #000; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="no-print">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Government_of_Sindh_Logo.png/200px-Government_of_Sindh_Logo.png" style="width:80px; margin-bottom:10px;" alt="Govt of Sindh Logo">
+        
+        <h2>Office of the District Health Officer<br>Naushahro Feroze</h2>
+        <p>Apna CNIC (baghair dash ke) enter karein:</p>
+        <input type="text" id="cnicInput" placeholder="4230112345671" maxlength="15">
+        <br>
+        <button class="btn-search" onclick="searchCandidate()">Search Record</button>
+        <p id="loader">Database se rabta ho raha hai...</p>
+    </div>
+
+    <div id="errorMsg">Record nahi mila ya database connected nahi hai.</div>
+
+    <div id="slipResult">
+        <div class="slip-header">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Government_of_Sindh_Logo.png/200px-Government_of_Sindh_Logo.png" class="govt-logo" alt="Govt of Sindh Logo">
+            <div class="dept-name">Office of the District Health Officer</div>
+            <div style="font-size:16px; font-weight: bold;">Naushahro Feroze, Government of Sindh</div>
+        </div>
+
+        <div id="postBar" class="designation-bar"></div>
+        <div id="slipContent"></div>
+
+        <div class="footer-sign">
+            <div class="sign-box">District Health Officer<br>Naushahro Feroze</div>
+        </div>
+
+        <button class="btn-print no-print" onclick="window.print()">Print Slip / Save PDF</button>
+    </div>
+</div>
+
+<script>
+    // Updated Link with Export Format
+    const sheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTEkElwo6OrrX3nySdhI6fDXsmMtug3xW41bBMi-K2uujCNd6ZWaS2H1b9aOT6tfdZffdFWXl8rn6p7/pub?output=csv';
+
+    function searchCandidate() {
+        const cnicInput = document.getElementById('cnicInput').value.trim();
+        const cnic = cnicInput.replace(/[-\s]/g, "");
+        const loader = document.getElementById('loader');
+        const errorMsg = document.getElementById('errorMsg');
+        const slip = document.getElementById('slipResult');
+
+        if (cnic === "") {
+            alert("Meherbani karke CNIC number likhen.");
+            return;
+        }
+
+        loader.style.display = "block";
+        errorMsg.style.display = "none";
+        slip.style.display = "none";
+
+        Papa.parse(sheetUrl, {
+            download: true,
+            header: true,
+            skipEmptyLines: true,
+            complete: function(results) {
+                loader.style.display = "none";
+                
+                // Debugging: Column check karne ke liye (Console mein dikhega)
+                console.log("Headers found:", results.meta.fields);
+
+                const candidate = results.data.find(row => {
+                    // Yahan check ho raha hai ke column ka naam 'CNIC' hi ho
+                    const rowCnic = row['CNIC'] || row['cnic'] || row['Cnic'];
+                    return rowCnic && String(rowCnic).replace(/[-\s]/g, "") === cnic;
+                });
+
+                if (candidate) {
+                    displaySlip(candidate);
+                } else {
+                    errorMsg.innerHTML = "CNIC: " + cnicInput + " ka record nahi mila. Check karen ke data sheet mein mojood hai.";
+                    errorMsg.style.display = "block";
+                }
+            },
+            error: function(err) {
+                loader.style.display = "none";
+                errorMsg.innerHTML = "Database load nahi ho saka. Sheet 'Publish to Web' honi chahiye.";
+                errorMsg.style.display = "block";
+                console.error(err);
+            }
+        });
+    }
+
+    function displaySlip(data) {
+        const slip = document.getElementById('slipResult');
+        const content = document.getElementById('slipContent');
+        const postBar = document.getElementById('postBar');
+        
+        // Designation ka header set karna
+        const designation = data["Designation"] || data["designation"] || "CANDIDATE";
+        postBar.innerText = "POST: " + designation;
+
+        let html = "";
+        for (let key in data) {
+            // Sirf wo data dikhayen jo khali na ho aur Designation na ho
+            if(data[key] && data[key].toString().trim() !== "" && key.toLowerCase() !== "designation") {
+                html += `<div class="slip-row">
+                            <div class="label">${key.toUpperCase()}:</div>
+                            <div class="value">${data[key]}</div>
+                         </div>`;
+            }
+        }
+        content.innerHTML = html;
+        slip.style.display = "block";
+        slip.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
